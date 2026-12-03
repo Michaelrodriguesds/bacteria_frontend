@@ -1,0 +1,24 @@
+@import "tailwindcss";
+@theme {
+  --color-fundo: #06141a;
+  --color-painel: #0a2028;
+  --color-painel2: #0e3039;
+  --color-borda: #17424d;
+  --color-teal: #34f0c0;
+  --color-magenta: #ff4f93;
+  --color-ambar: #ffc84a;
+  --color-ciano: #5ad7ff;
+  --color-texto: #e6f6f3;
+  --color-suave: #8fb3b0;
+  --font-sans: "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--color-fundo); color: var(--color-texto); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
+.card { background: var(--color-painel); border: 1px solid var(--color-borda); border-radius: 18px; padding: 18px; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding: 12px 18px; border-radius: 12px; font-weight: 700; background: var(--color-teal); color:#04201b; min-height:44px; cursor:pointer; border:0; }
+.btn:disabled { opacity:.45; cursor:not-allowed; }
+.btn-ghost { background: var(--color-painel2); color: var(--color-texto); border:1px solid var(--color-borda); }
+.campo { width:100%; padding:12px; border-radius:10px; background: var(--color-painel2); border:1px solid var(--color-borda); color: var(--color-texto); font-size:16px; min-height:44px; }
+.rotulo { font-size:12px; letter-spacing:.12em; text-transform:uppercase; color: var(--color-suave); }
+.mono { font-family: var(--font-mono); }
