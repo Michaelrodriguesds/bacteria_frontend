@@ -1,0 +1,20 @@
+# Configuração do Netlify (no painel, deixe "Base directory" = frontend)
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# VITE_API_URL fica no painel do Netlify (Site configuration → Environment variables), não no código.
+[build.environment]
+  NODE_VERSION = "22"
+
+# o React Router cuida das páginas (/conta, /jogar, /loja...)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# o service worker nunca fica guardado em cache (para as atualizações chegarem)
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"

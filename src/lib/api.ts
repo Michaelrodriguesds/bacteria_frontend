@@ -51,7 +51,10 @@ export interface Personagem {
 export interface Item {
   uid: string; tipo: string; tier: number; estilo?: string; nv: number; op: number; sorte: boolean; exc: string[];
   nome: string; titulo: string; linhas: string[]; extras: string[]; req: number; venda: number; full?: boolean;
+  comp?: Comparacao;
 }
+/** Resultado de "e se eu equipar este item?" calculado pelo servidor. */
+export interface Comparacao { veredito: "melhor" | "pior" | "igual" | "nao_pode"; slot: string; deltas: Record<string, number>; motivo: string | null; vazio: boolean; nota: number }
 export interface Consumivel { codigo: string; nome: string; tipo: string; descricao: string; qtd: number }
 export interface Bolsa {
   inventario: Item[]; equipado: Record<string, Item | null>; consumiveis: Consumivel[]; capacidade: number;
@@ -61,7 +64,7 @@ export interface Missao { id: string; titulo: string; alvo: number; progresso: n
 
 export const NOME_SLOT: Record<string, string> = {
   arma: "Toxina (arma)", armadura: "Parede celular", escudo: "Cápsula", asas: "Flagelo (asas)",
-  pendente: "Plasmídeo", anel1: "Pili 1", anel2: "Pili 2",
+  pendente: "Plasmídeo", anel1: "Pili 1", anel2: "Pili 2", mascote: "Mascote",
 };
 export const NOME_CLASSE: Record<string, string> = {
   staphylococcus: "Staphylococcus", clostridium: "Clostridium", lactobacillus: "Lactobacillus",

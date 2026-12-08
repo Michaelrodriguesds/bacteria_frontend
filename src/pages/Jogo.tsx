@@ -18,12 +18,12 @@ interface Eu {
   nv: number; nvm: number; r: number; ab: number; abn: number; cl: string; as: number; vis: string; g: string;
   pot: Record<string, number>; bolsa: [number, number]; esc: number; ven: number;
   fol: number; folm: number; auto: number; autoS: number; arr: Record<string, number>; prot: number; lento: number;
-  pt: { id: string; n: string; hp: number; hm: number; nv: number; r: number; l: number; m: number }[]; cv: string; fl: string;
+  pt: { id: string; n: string; hp: number; hm: number; nv: number; r: number; l: number; m: number }[]; cv: string; fl: string; pe: number;
 }
 interface Snap {
   t: "snap"; eu: Eu; online: number; evt: string;
-  jog: { id: string; n: string; x: number; y: number; hp: number; hm: number; r: number; nv: number; m: number; cl: string; as: number; g: string; vis: string; esc: number; pt: number; fl: string }[];
-  mon: { id: number; k: number; x: number; y: number; hp: number; hm: number; v: number; g: number }[];
+  jog: { id: string; n: string; x: number; y: number; hp: number; hm: number; r: number; nv: number; m: number; cl: string; as: number; g: string; vis: string; esc: number; pt: number; fl: string; pe: number }[];
+  mon: { id: number; k: number; x: number; y: number; hp: number; hm: number; v: number; g: number; gd?: number; r?: number; n?: string }[];
   chao: { id: number; x: number; y: number; n: string; c: string; meu: number }[];
   fx: Omit<Efeito, "t">[];
   ev: { e: string; x?: number; y?: number; v?: number; tp?: string; f?: string; r?: number; pontos?: number; nutrientes?: number; nome?: string; por?: string; nv?: number; chefe?: number; msg?: string; cor?: string; grupo?: number; txt?: string; de?: string }[];
@@ -280,12 +280,13 @@ export default function Jogo() {
         for (const it of s.chao ?? []) desenharChao(g, it.x, it.y, it.c, it.n, !!it.meu, t);
         // monstros
         for (const m of s.mon) {
-          const info = mu.mons[String(m.k)]; const r = info?.r ?? 16;
+          const info = mu.mons[String(m.k)]; const r = m.r ?? info?.r ?? 16;
           const [mx_, my_] = ip(`m${m.id}`, m.x, m.y);
-          desenharMonstro(g, m.k, mx_, my_, r, virar(`m${m.id}`, mx_, my_), t, m.id, !!m.v, !!m.g);
+          desenharMonstro(g, m.k, mx_, my_, r, virar(`m${m.id}`, mx_, my_), t, m.id, !!m.v, !!m.g, !!m.gd);
+          if (m.gd) { g.font = "bold 13px sans-serif"; g.textAlign = "center"; g.lineWidth = 3; g.strokeStyle = "rgba(0,0,0,.8)"; g.strokeText(`★ ${m.n}`, mx_, my_ - r - 20); g.fillStyle = "#ffd84a"; g.fillText(`★ ${m.n}`, mx_, my_ - r - 20); }
           const lb = info?.chefe ? 120 : Math.max(30, r * 1.6);
           barra(g, mx_, my_ - r - (info?.chefe ? 22 : 12), lb, m.hp / m.hm, info?.chefe ? "#ff3d7f" : "#ff4f93");
-          if (info && (info.zona >= 3 || info.chefe)) {
+          if (info && !m.gd && (info.zona >= 3 || info.chefe)) {
             g.font = info.chefe ? "bold 18px sans-serif" : "bold 11px sans-serif"; g.textAlign = "center";
             g.fillStyle = info.chefe ? "#ff8fb5" : "rgba(230,246,243,.85)"; g.fillText(info.nome, mx_, my_ - r - (info.chefe ? 30 : 17));
           }
@@ -295,7 +296,7 @@ export default function Jogo() {
         for (const o of s.jog) {
           if (o.m) continue;
           const [ox, oy] = ip(o.id, o.x, o.y);
-          desenharJogador(g, ox, oy, o.r, false, virar(o.id, ox, oy), t, o.cl, o.as, o.vis, !!o.esc);
+          desenharJogador(g, ox, oy, o.r, false, virar(o.id, ox, oy), t, o.cl, o.as, o.vis, !!o.esc, o.pe);
           const ro = estagio(o.r).raio;
           barra(g, ox, oy - ro - 14, 36, o.hp / o.hm, "#5ad7ff");
           g.fillStyle = o.pt ? "#9be37a" : "#e6f6f3"; g.font = o.pt ? "bold 12px sans-serif" : "12px sans-serif"; g.textAlign = "center";
@@ -306,7 +307,7 @@ export default function Jogo() {
         if (!s.eu.morto) {
           const re = estagio(s.eu.r).raio;
           g.globalAlpha = s.eu.inv ? 0.5 + 0.5 * Math.sin(agora / 80) : 1;
-          desenharJogador(g, ex, ey, s.eu.r, true, virar("eu", ex, ey), t, s.eu.cl, s.eu.as, s.eu.vis, !!s.eu.esc);
+          desenharJogador(g, ex, ey, s.eu.r, true, virar("eu", ex, ey), t, s.eu.cl, s.eu.as, s.eu.vis, !!s.eu.esc, s.eu.pe);
           g.globalAlpha = 1;
           if (s.eu.prot) { g.beginPath(); g.arc(ex, ey, re * 1.9 + Math.sin(t * 5) * 2, 0, 7); g.strokeStyle = "rgba(255,216,74,.7)"; g.lineWidth = 3; g.stroke(); }
           if (s.eu.lento) { g.beginPath(); g.arc(ex, ey, re * 1.4, 0, 7); g.fillStyle = "rgba(159,232,255,.25)"; g.fill(); }
@@ -347,6 +348,7 @@ export default function Jogo() {
           g.strokeStyle = "rgba(60,140,150,.6)"; g.lineWidth = 1; g.stroke();
         }
         g.beginPath(); g.arc(mx + mu.seg.x * me, my + mu.seg.y * me, mu.seg.r * me, 0, 7); g.fillStyle = "rgba(52,240,192,.35)"; g.fill();
+        for (const m of s.mon) if (m.gd) { g.fillStyle = "#ffd84a"; g.beginPath(); g.arc(mx + m.x * me, my + m.y * me, 3.5 * dpr, 0, 7); g.fill(); }
         for (const m of s.mon) if (mu.mons[String(m.k)]?.chefe) { g.fillStyle = "#ff3d7f"; g.beginPath(); g.arc(mx + m.x * me, my + m.y * me, 4 * dpr, 0, 7); g.fill(); }
         g.fillStyle = "#7fdcff"; for (const o of s.jog) g.fillRect(mx + o.x * me - dpr, my + o.y * me - dpr, 2.5 * dpr, 2.5 * dpr);
         g.fillStyle = "#ffffff"; g.beginPath(); g.arc(mx + s.eu.x * me, my + s.eu.y * me, 3 * dpr, 0, 7); g.fill();

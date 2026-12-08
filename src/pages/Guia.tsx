@@ -27,7 +27,7 @@ export default function Guia() {
     <div className="grid gap-5 [&>*]:min-w-0">
       <h1 className="text-3xl font-bold">Guia do jogo</h1>
       <nav className="flex flex-wrap gap-2 text-sm">
-        {["Como resetar", "Classes", "Mapas e bichos", "Itens", "Enzimas e poções", "Máquina do Caos", "NPCs", "Fôlego e automático", "Grupo (party)", "Moedas", "Cores do dano", "Eventos", "Controles"].map((s) =>
+        {["Como resetar", "Classes", "Mapas e bichos", "Itens", "Enzimas e poções", "Máquina do Caos", "NPCs", "Fôlego e automático", "Grupo (party)", "Mascotes", "Moedas", "Cores do dano", "Eventos", "Controles"].map((s) =>
           <a key={s} href={`#${s}`} className="bg-painel2 rounded-full px-3 py-1">{s}</a>)}
       </nav>
 
@@ -104,6 +104,17 @@ export default function Guia() {
       <section id="Grupo (party)" className={sec}>
         <h2 className="text-xl font-bold">Grupo (party)</h2>
         <p className="text-sm text-[#cfe6e2]">Toque em 👥 Grupo no jogo e convide quem está por perto (até 5). Quando alguém do grupo mata um bicho, todos que estão perto ganham os pontos de abate, com +15% de bônus por membro extra — um jogador forte ajuda o mais fraco a subir de nível rápido. Os nutrientes ficam com quem matou. O grupo não se ataca e pode pegar os itens uns dos outros.</p>
+      </section>
+
+      <section id="Mascotes" className={sec}>
+        <h2 className="text-xl font-bold">Mascotes</h2>
+        <p className="text-sm text-[#cfe6e2]">Os "pets" do MU, em versão bacteriófago. Ficam rodando em volta de você e vão no espaço "Mascote" da bolsa. O Mercador vende por nutrientes:</p>
+        <ul className="text-sm text-[#cfe6e2] list-disc pl-5">
+          <li><b>Fago Guardião</b> (3.000): vida +50 e absorve 20% do dano — como o Anjo Guardião.</li>
+          <li><b>Fago Sombrio</b> (5.000): dano +20% — como o Imp.</li>
+          <li><b>Fago Veloz</b> (2.500): velocidade +40 e defesa +15 — como a Uniria.</li>
+        </ul>
+        <p className="text-sm text-[#cfe6e2]"><b>Seta nos itens:</b> ao tocar num item, ele mostra ▲ (melhor), ▼ (pior), = (igual) ou 🚫 (ainda não pode usar), comparando com o que você tem equipado, e lista as diferenças em dano, defesa, vida etc.</p>
       </section>
 
       <section id="Moedas" className={sec}>

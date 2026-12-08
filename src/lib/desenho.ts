@@ -58,9 +58,19 @@ function sombra(g: G, r: number) {
   g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(4, r * 0.8, r * 0.95, r * 0.3, 0, 0, 7); g.fill();
 }
 
-export function desenharMonstro(g: G, k: number, x: number, y: number, r: number, ang: number, t: number, id: number, envenenado = false, congelado = false) {
-  const [claro, escuro] = CORES_MON[k] ?? CORES_MON[1];
-  g.save(); g.translate(x, y); sombra(g, r); g.rotate(ang);
+export function desenharMonstro(g: G, k: number, x: number, y: number, r: number, ang: number, t: number, id: number, envenenado = false, congelado = false, dourado = false) {
+  const [claro, escuro] = dourado ? ["#ffe066", "#a8780a"] : (CORES_MON[k] ?? CORES_MON[1]);
+  g.save(); g.translate(x, y);
+  if (dourado) { // brilho dourado pulsando (Invasão Dourada)
+    const rr = r * (1.9 + 0.15 * Math.sin(t * 4));
+    g.beginPath(); g.arc(0, 0, rr, 0, 7); g.fillStyle = "rgba(255,216,74,.18)"; g.fill();
+    g.strokeStyle = "rgba(255,230,120,.8)"; g.lineWidth = 3; g.stroke();
+    for (let i = 0; i < 6; i++) {
+      const a = t * 1.5 + i * 1.047, d = r * 1.6;
+      g.fillStyle = "#fff6c0"; g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, 2.5 + Math.sin(t * 6 + i) * 1.2, 0, 7); g.fill();
+    }
+  }
+  sombra(g, r); g.rotate(ang);
   switch (k) {
     case 1: // Diplococo: par de cocos (Neisseria)
       coco(g, -r * 0.42, 0, r * 0.6, claro, escuro); coco(g, r * 0.42, 0, r * 0.6, claro, escuro); break;
@@ -231,7 +241,7 @@ function corpoClasse(g: G, classe: string, r: number, claro: string, escuro: str
 }
 
 export function desenharJogador(g: G, x: number, y: number, resets: number, eu: boolean, ang: number, t: number,
-  classe = "staphylococcus", asas = 0, visual = "", escudo = false) {
+  classe = "staphylococcus", asas = 0, visual = "", escudo = false, pet = 0) {
   const e = estagio(resets);
   const r = e.raio;
   const [claro, escuro, brilho] = coresJogador(resets, eu, visual);
@@ -278,6 +288,25 @@ export function desenharJogador(g: G, x: number, y: number, resets: number, eu: 
     for (let i = 0; i <= 6; i++) { const a = (i / 6) * Math.PI * 2 + t; const px = Math.cos(a) * r * 1.7, py = Math.sin(a) * r * 1.7; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
     g.strokeStyle = "rgba(199,125,255,.8)"; g.lineWidth = 3; g.stroke(); g.fillStyle = "rgba(199,125,255,.12)"; g.fill();
   }
+  g.restore();
+  if (pet) desenharMascote(g, x + Math.cos(t * 1.4) * r * 2.3, y - r * 0.6 + Math.sin(t * 1.4) * r * 1.2, pet, t);
+}
+
+/** Mascote: um bacteriófago (vírus que vive com as bactérias) rodando em volta do dono. */
+export function desenharMascote(g: G, x: number, y: number, tipo: number, t: number) {
+  const cores: Record<number, [string, string]> = { 1: ["#fff3c4", "#c99a2e"], 2: ["#b07cff", "#3a1670"], 3: ["#7ff8ff", "#0a6f8f"] };
+  const [claro, escuro] = cores[tipo] ?? cores[1];
+  g.save(); g.translate(x, y + Math.sin(t * 5) * 2);
+  if (tipo === 1) { g.beginPath(); g.ellipse(0, -15, 8, 3, 0, 0, 7); g.strokeStyle = "#ffe27a"; g.lineWidth = 2; g.stroke(); } // auréola
+  // cauda e perninhas
+  g.strokeStyle = escuro; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, 2); g.lineTo(0, 12); g.stroke();
+  for (const lado of [-1, 1]) for (const k of [0, 1]) { g.beginPath(); g.moveTo(0, 12); g.lineTo(lado * (5 + k * 3), 18 + Math.sin(t * 8 + k) * 1.5); g.stroke(); }
+  // cabeça hexagonal
+  g.beginPath();
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + Math.PI / 6; const px = Math.cos(a) * 8, py = Math.sin(a) * 8 - 4; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
+  g.closePath(); g.fillStyle = claro; g.fill(); g.strokeStyle = escuro; g.lineWidth = 2; g.stroke();
+  if (tipo === 2) { g.fillStyle = "#ff3d5e"; g.beginPath(); g.arc(-3, -5, 1.6, 0, 7); g.arc(3, -5, 1.6, 0, 7); g.fill(); } // olhinhos
+  if (tipo === 3) { g.strokeStyle = "rgba(127,248,255,.6)"; g.lineWidth = 2; for (let i = 1; i <= 3; i++) { g.beginPath(); g.moveTo(-10 - i * 4, -4 + i * 3); g.lineTo(-14 - i * 6, -4 + i * 3); g.stroke(); } }
   g.restore();
 }
 

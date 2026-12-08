@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, NOME_SLOT, type Bolsa as TBolsa, type Item } from "../lib/api";
 import { ICONE_CONS, ItemDetalhe, ItemTile } from "./Itens";
 
-const SLOTS = ["arma", "armadura", "escudo", "asas", "pendente", "anel1", "anel2"];
+const SLOTS = ["arma", "armadura", "escudo", "asas", "pendente", "anel1", "anel2", "mascote"];
 
 /** Inventário estilo MU: equipamentos, bolsa, poções e enzimas. Funciona no jogo e na página da conta. */
 export default function Bolsa({ onFechar, onMudou, onMostrar }: { onFechar?: () => void; onMudou?: () => void; onMostrar?: (it: Item) => void }) {
   const [b, setB] = useState<TBolsa | null>(null);
   const [sel, setSel] = useState<{ it: Item; slot?: string } | null>(null);
   const [msg, setMsg] = useState(""); const [erro, setErro] = useState("");
+  const detalheRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (sel) detalheRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [sel]);
 
   const carregar = useCallback(() => { api<TBolsa>("/inventario").then(setB).catch((e: Error) => setErro(e.message)); }, []);
   useEffect(carregar, [carregar]);
@@ -55,9 +57,9 @@ export default function Bolsa({ onFechar, onMudou, onMostrar }: { onFechar?: () 
           </div>
         </div>
         <div>
-          <div className="rotulo mb-1.5">Itens</div>
+          <div className="rotulo mb-1.5">Itens <span className="normal-case text-[10px] text-suave">— ▲ melhor · ▼ pior · = igual · 🚫 não pode usar (toque para ver as diferenças)</span></div>
           <div className="flex flex-wrap gap-1.5">
-            {b.inventario.map((it) => <ItemTile key={it.uid} it={it} pequeno ativo={sel?.it.uid === it.uid} onClick={() => setSel({ it })} />)}
+            {[...b.inventario].sort((x, y) => (x.comp?.veredito === "melhor" ? 0 : 1) - (y.comp?.veredito === "melhor" ? 0 : 1)).map((it) => <ItemTile key={it.uid} it={it} pequeno ativo={sel?.it.uid === it.uid} onClick={() => setSel({ it })} />)}
             {b.inventario.length === 0 && <span className="text-xs text-suave">Vazia. Os itens caem dos bichos — passe por cima para pegar.</span>}
           </div>
           <div className="rotulo mt-3 mb-1.5">Poções e enzimas</div>
@@ -72,7 +74,7 @@ export default function Bolsa({ onFechar, onMudou, onMostrar }: { onFechar?: () 
       </div>
 
       {sel && (
-        <div className="bg-painel2 rounded-xl p-3 flex flex-col gap-2">
+        <div ref={detalheRef} className="bg-painel2 rounded-xl p-3 flex flex-col gap-2">
           <ItemDetalhe it={sel.it} />
           <div className="flex flex-wrap gap-2">
             {sel.slot ? <button className="btn btn-ghost !min-h-0 !py-2" onClick={() => agir("/inventario/desequipar", { slot: sel.slot })}>Desequipar</button>
