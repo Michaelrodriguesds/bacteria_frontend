@@ -17,6 +17,11 @@ const CORES_MON: Record<number, [string, string]> = {
   7: ["#c8e05a", "#5f7a16"], 8: ["#7fb4ff", "#264f9a"],
   9: ["#a98bff", "#4b2fa8"], 10: ["#b8fff4", "#2f8f86"],
   11: ["#ff3d7f", "#5a0626"],
+  // mapas novos
+  12: ["#ffb36b", "#8a4a12"], 13: ["#ff7a7a", "#8a1f2a"],
+  14: ["#ff5c8a", "#7a1036"], 15: ["#8fd0ff", "#1d5a8f"],
+  16: ["#ffd23f", "#8a5a00"], 17: ["#c6f26a", "#4a6e10"],
+  18: ["#b46bff", "#2a0a52"],
 };
 
 function grad(g: G, r: number, claro: string, escuro: string) {
@@ -158,7 +163,72 @@ export function desenharMonstro(g: G, k: number, x: number, y: number, r: number
       };
       traco(r * 0.26, escuro); traco(r * 0.16, claro); break;
     }
-    default: { // 11 Superbactéria (chefe)
+    case 12: { // E. coli: bacilo gordinho cheio de fímbrias curtas + flagelos
+      const L = r * 2.0, W = r * 1.15;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.3;
+        flagelo(g, Math.cos(a) * L * 0.45, Math.sin(a) * W * 0.45, a, r * 1.1, t, i + id, escuro, 1.6);
+      }
+      g.strokeStyle = escuro; g.lineWidth = 1.4;
+      for (let i = 0; i < 26; i++) {
+        const a = (i / 26) * Math.PI * 2, px = Math.cos(a) * L * 0.5, py = Math.sin(a) * W * 0.5;
+        g.beginPath(); g.moveTo(px, py); g.lineTo(px * 1.16, py * 1.25); g.stroke();
+      }
+      bastao(g, 0, 0, L, W, claro, escuro); break;
+    }
+    case 13: { // Salmonela: bacilo longo com flagelos compridos e ondulados
+      const L = r * 2.3, W = r * 0.9;
+      for (let i = 0; i < 8; i++) {
+        const lado = i < 4 ? -1 : 1, a = lado * (Math.PI / 2) + (i % 4 - 1.5) * 0.35;
+        flagelo(g, ((i % 4) - 1.5) * L * 0.25, lado * W * 0.4, a, r * 1.6, t, i * 2 + id, escuro, 1.8);
+      }
+      bastao(g, 0, 0, L, W, claro, escuro); break;
+    }
+    case 14: { // Bacilo de Koch: bastões finos e cerosos grudados em "corda"
+      for (let i = 0; i < 4; i++) {
+        g.save(); g.translate(Math.sin(i * 1.7 + t * 1.5 + id) * r * 0.1, (i - 1.5) * r * 0.36); g.rotate(0.08 * (i - 1.5));
+        bastao(g, (i % 2) * r * 0.3, 0, r * 2.0, r * 0.3, claro, escuro);
+        for (let k = 0; k < 4; k++) { g.fillStyle = "rgba(90,0,30,.45)"; g.beginPath(); g.arc(-r * 0.6 + k * r * 0.45 + (i % 2) * r * 0.3, 0, r * 0.07, 0, 7); g.fill(); }
+        g.restore();
+      }
+      break;
+    }
+    case 15: { // Pneumococo: par de cocos em lança dentro de uma cápsula grossa
+      g.beginPath(); g.ellipse(0, 0, r * 1.25, r * 0.85, 0, 0, 7);
+      g.fillStyle = "rgba(180,230,255,.22)"; g.fill(); g.strokeStyle = "rgba(200,240,255,.7)"; g.lineWidth = 2; g.setLineDash([6, 5]); g.stroke(); g.setLineDash([]);
+      const lanca = (sx: number) => {
+        g.beginPath(); g.moveTo(sx * r * 0.95, 0);
+        g.quadraticCurveTo(sx * r * 0.45, -r * 0.62, sx * r * 0.05, 0);
+        g.quadraticCurveTo(sx * r * 0.45, r * 0.62, sx * r * 0.95, 0);
+        g.fillStyle = claro; g.fill(); g.strokeStyle = escuro; g.lineWidth = 2.5; g.stroke();
+      };
+      lanca(-1); lanca(1); break;
+    }
+    case 16: { // MRSA: cacho dourado com anel de "resistência" girando
+      g.strokeStyle = "rgba(255,210,63,.55)"; g.lineWidth = 3;
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 - t * 1.2;
+        g.beginPath(); g.arc(0, 0, r * 1.25, a, a + 0.32); g.stroke();
+      }
+      const pos: [number, number][] = [[0, 0]];
+      for (let i = 0; i < 7; i++) pos.push([Math.cos(i * 0.9 + id) * r * 0.62, Math.sin(i * 0.9 + id) * r * 0.62]);
+      for (const [px, py] of pos.slice().reverse()) coco(g, px, py, r * 0.38, claro, escuro);
+      break;
+    }
+    case 17: { // Acinetobacter: cocobacilos curtos em pares, dando "trancos"
+      const tranco = Math.sin(t * 9 + id) > 0.7 ? r * 0.08 : 0;
+      for (const [dx, dy, a] of [[-0.45, -0.3, 0.3], [0.45, -0.3, -0.3], [-0.2, 0.42, -0.2], [0.55, 0.42, 0.25]] as const) {
+        g.save(); g.translate(dx * r + tranco, dy * r); g.rotate(a);
+        bastao(g, -r * 0.2, 0, r * 0.5, r * 0.42, claro, escuro); bastao(g, r * 0.22, 0, r * 0.5, r * 0.42, claro, escuro);
+        g.restore();
+      }
+      break;
+    }
+    default: { // 11 Superbactéria e 18 Superbactéria KPC (chefes)
+      if (k === 18) { // KPC: cápsula extra brilhando (resiste a quase todo remédio)
+        g.beginPath(); g.arc(0, 0, r * (1.6 + 0.06 * Math.sin(t * 3)), 0, 7);
+        g.strokeStyle = "rgba(127,255,212,.45)"; g.lineWidth = 5; g.setLineDash([14, 8]); g.stroke(); g.setLineDash([]);
+      }
       const n = 28;
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2 + t * 0.3;

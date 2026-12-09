@@ -3,7 +3,7 @@ import { api } from "../lib/api";
 
 interface Guia {
   classes: { codigo: string; nome: string; papel: string; mu: string; req_resets: number; forma: string; descricao: string; skill: string; base: Record<string, number> }[];
-  zonas: { zona: number; bichos: { nome: string; hp: number; dano: number; defesa: number; pontos: number; nutrientes: number; chefe: boolean }[] }[];
+  zonas: { zona: number; mapa?: string; req?: number; bichos: { nome: string; hp: number; dano: number; defesa: number; pontos: number; nutrientes: number; chefe: boolean }[] }[];
   itens: { tipo: string; estilo: string | null; nomes: string[]; req: number[] }[];
   excelentes: { ofensivas: string[]; defensivas: string[] };
   consumiveis: { codigo: string; nome: string; tipo: string; descricao: string }[];
@@ -57,9 +57,9 @@ export default function Guia() {
 
       <section id="Mapas e bichos" className={sec}>
         <h2 className="text-xl font-bold">Mapas e bichos</h2>
-        <p className="text-sm text-[#cfe6e2]">O mapa tem a zona segura no centro (sem combate, com os NPCs) e 5 anéis. Quanto mais longe, mais fortes os bichos.</p>
+        <p className="text-sm text-[#cfe6e2]">São 4 mapas, cada um uma camada mais difícil: <b>Placa de Petri</b> (livre, 5 anéis), <b>Intestino</b> (10 resets), <b>Pulmão Infectado</b> (20 resets) e <b>UTI</b> (30 resets). Todos têm a zona segura no centro, com os NPCs. Viaje pelo botão 🗺️ dentro do jogo (precisa ficar 5 s sem lutar). Nos mapas novos caem itens nível 5 a 8, que a Ferreira não vende.</p>
         <div className="overflow-x-auto -mx-1"><table className="w-full text-xs sm:text-sm mono whitespace-nowrap"><thead className="text-suave text-left"><tr><th>Zona</th><th>Bicho</th><th>Vida</th><th>Dano</th><th>Defesa</th><th>Abate</th><th>Nutrientes</th></tr></thead>
-          <tbody>{g.zonas.flatMap((z) => z.bichos.map((b) => <tr key={b.nome} className="border-t border-borda"><td className="py-1.5">{z.zona}</td><td className={b.chefe ? "text-magenta font-bold" : ""}>{b.nome}{b.chefe ? " (chefe)" : ""}</td><td>{b.hp}</td><td>{b.dano}</td><td>{b.defesa}</td><td>{b.pontos}</td><td>{b.nutrientes}</td></tr>))}</tbody></table></div>
+          <tbody>{g.zonas.flatMap((z) => z.bichos.map((b) => <tr key={b.nome} className="border-t border-borda"><td className="py-1.5">{z.zona}{z.mapa && z.req ? ` · ${z.mapa}` : ""}</td><td className={b.chefe ? "text-magenta font-bold" : ""}>{b.nome}{b.chefe ? " (chefe)" : ""}</td><td>{b.hp}</td><td>{b.dano}</td><td>{b.defesa}</td><td>{b.pontos}</td><td>{b.nutrientes}</td></tr>))}</tbody></table></div>
       </section>
 
       <section id="Itens" className={sec}>

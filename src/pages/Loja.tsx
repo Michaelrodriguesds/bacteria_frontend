@@ -72,7 +72,7 @@ export default function LojaPage() {
             </p>
             {aba === "full" && (
               <div className="mt-3 flex gap-1.5 flex-wrap">
-                {[1, 2, 3, 4, 5].map((t) => <button key={t} onClick={() => { setTier(t); setSel(null); }} className={`px-3 py-1 rounded-full text-xs font-bold ${tier === t ? "bg-ambar text-black" : "bg-painel2"}`}>Tier {t}</button>)}
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((t) => <button key={t} onClick={() => { setTier(t); setSel(null); }} className={`px-3 py-1 rounded-full text-xs font-bold ${tier === t ? "bg-ambar text-black" : "bg-painel2"}`}>Tier {t}</button>)}
               </div>
             )}
             <div className="mt-3 grid sm:grid-cols-2 gap-2">

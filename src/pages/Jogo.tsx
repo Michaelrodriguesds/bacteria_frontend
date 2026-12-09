@@ -7,11 +7,13 @@ import { ItemDetalhe, ItemTile } from "../components/Itens";
 import { api, type Bolsa as TBolsa, type Item } from "../lib/api";
 import NpcPainel from "../components/NpcPainel";
 
-interface InfoMon { nome: string; r: number; chefe: boolean; zona: number }
+interface InfoMon { nome: string; r: number; chefe: boolean; zona: number; tier?: number }
+interface InfoMapa { id: number; nome: string; req: number; zonas: [number, number][]; descricao: string }
 interface Npc { cod: string; nome: string; icone: string; fala: string; x: number; y: number }
 interface Mundo {
   l: number; a: number; seg: { x: number; y: number; r: number }; zonas: [number, number][];
   mons: Record<string, InfoMon>; npcs: Npc[]; dist_npc: number; skills: Record<string, { nome: string; tipo: string }>;
+  mapas?: InfoMapa[];
 }
 interface Eu {
   x: number; y: number; hp: number; hm: number; cdS: number; cdSm: number; morto: number; inv: number; seg: number; pts: number; nut: number;
@@ -19,6 +21,7 @@ interface Eu {
   pot: Record<string, number>; bolsa: [number, number]; esc: number; ven: number;
   fol: number; folm: number; auto: number; autoS: number; arr: Record<string, number>; prot: number; lento: number;
   pt: { id: string; n: string; hp: number; hm: number; nv: number; r: number; l: number; m: number }[]; cv: string; fl: string; pe: number;
+  mp?: number;
 }
 interface Snap {
   t: "snap"; eu: Eu; online: number; evt: string;
@@ -32,9 +35,17 @@ interface Flutuante { x: number; y: number; txt: string; cor: string; t: number;
 interface Toast { id: number; txt: string; cor: string; ate: number }
 
 const VISAO_W = 900;
-const COR_ZONA: Record<number, string> = { 1: "#0a2028", 2: "#0c2230", 3: "#161a32", 4: "#21142e", 5: "#2a0f1e" };
+const COR_ZONA: Record<number, string> = { 1: "#0a2028", 2: "#0c2230", 3: "#161a32", 4: "#21142e", 5: "#2a0f1e",
+  6: "#24180c", 7: "#311c0a", 8: "#2a0e1c", 9: "#3a0f22", 10: "#0b2422", 11: "#06302c" };
+// cada mapa tem seu clima: fundo, borda dos anéis e cor das partículas
+const TEMA_MAPA: Record<number, { fundo: string; borda: string; part: string }> = {
+  0: { fundo: "#0a0f1c", borda: "#1d4a55", part: "rgba(120,220,200,.07)" },
+  1: { fundo: "#140c06", borda: "#6a3e14", part: "rgba(255,180,100,.08)" },
+  2: { fundo: "#160610", borda: "#7a2246", part: "rgba(255,140,190,.08)" },
+  3: { fundo: "#041414", borda: "#1f7a70", part: "rgba(160,255,240,.09)" },
+};
 const HUD0 = { hp: 0, hm: 1, cd: 0, cdm: 1, online: 0, pts: 0, nut: 0, morto: 0, seg: 0, nv: 1, nvm: 50, r: 0, ab: 0, abn: 1, pot: 0, bolsa: "0/48", evt: "", cl: "staphylococcus",
-  fol: 100, folm: 100, arr: {} as Record<string, number>, prot: 0, lento: 0, cv: "" };
+  fol: 100, folm: 100, arr: {} as Record<string, number>, prot: 0, lento: 0, cv: "", mp: 0 };
 type Membro = Eu["pt"][number];
 interface MsgChat { id: number; c: string; de: string; txt: string; item?: Item | null; para?: string | null }
 interface LadoTroca { nome: string; itens: Item[]; nut: number; ok: boolean }
@@ -146,11 +157,12 @@ export default function Jogo() {
             else if (ev.e === "morreu") flut.current.push({ x: s.eu.x, y: s.eu.y - 30, txt: `Caiu para ${ev.por}`, cor: "#ff4f93", t: 0 });
             else if (ev.e === "pegou") avisar(`Pegou: ${ev.nome}`, CORES_CHAO[ev.cor ?? "item"]);
             else if (ev.e === "aviso") avisar(ev.msg ?? "", "#ffd84a");
+            else if (ev.e === "mapa") { avisar(`Você chegou em ${ev.nome}`, "#7fe9ff"); flut.current.push({ x: s.eu.x, y: s.eu.y - 60, txt: `🗺️ ${ev.nome}`, cor: "#7fe9ff", t: 0, tam: 24, dur: 2.5 }); }
           }
           const eu = s.eu; const mu = mundo.current;
           const pot = Object.values(eu.pot ?? {}).reduce((a, b) => a + b, 0);
           setHud({ hp: eu.hp, hm: eu.hm, cd: eu.cdS, cdm: eu.cdSm, online: s.online, pts: eu.pts, nut: eu.nut, morto: eu.morto, seg: eu.seg, nv: eu.nv, nvm: eu.nvm, r: eu.r, ab: eu.ab, abn: eu.abn, pot, bolsa: `${eu.bolsa?.[0]}/${eu.bolsa?.[1]}`, evt: s.evt, cl: eu.cl,
-            fol: eu.fol ?? 100, folm: eu.folm ?? 100, arr: eu.arr ?? {}, prot: eu.prot, lento: eu.lento, cv: eu.cv ?? "" });
+            fol: eu.fol ?? 100, folm: eu.folm ?? 100, arr: eu.arr ?? {}, prot: eu.prot, lento: eu.lento, cv: eu.cv ?? "", mp: eu.mp ?? 0 });
           const gs = JSON.stringify(eu.pt ?? []);
           if (gs !== grupoStr.current) { grupoStr.current = gs; setGrupo(eu.pt ?? []); }
           const lista = s.jog.filter((o) => !o.m).map((o) => ({ id: o.id, n: o.n, nv: o.nv, r: o.r, pt: o.pt }));
@@ -172,7 +184,7 @@ export default function Jogo() {
           });
         } else if (m.t === "troca_convite") { setTrocaConv(m.de); avisar(`${m.de} quer trocar itens com você`, "#ffd84a");
         } else if (m.t === "troca_fim") { setTroca(null); avisar(m.msg, "#ffd84a");
-        } else if (m.t === "troca_aviso") { avisar(m.msg, "#ffd84a");
+        } else if (m.t === "troca_aviso" || m.t === "aviso") { avisar(m.msg, "#ffd84a");
         } else if (m.t === "erro") {
           setErro(m.msg); vivo = false;
           if (/inválida/i.test(m.msg)) { setToken(null); nav("/"); }
@@ -255,17 +267,20 @@ export default function Jogo() {
           if (dx * dx + dy * dy > 4) { r0.a = Math.atan2(dy, dx); r0.x = x; r0.y = y; }
           return r0.a;
         };
-        // mapa
-        g.fillStyle = "#0a0f1c"; g.fillRect(0, 0, mu.l, mu.a);
-        for (const [r, tier] of [...mu.zonas].reverse()) {
+        // mapa (cada camada tem seus anéis e cores)
+        const mp = s.eu.mp ?? 0;
+        const zonas = mu.mapas?.[mp]?.zonas ?? mu.zonas;
+        const tema = TEMA_MAPA[mp] ?? TEMA_MAPA[0];
+        g.fillStyle = tema.fundo; g.fillRect(0, 0, mu.l, mu.a);
+        for (const [r, tier] of [...zonas].reverse()) {
           g.beginPath(); g.arc(mu.seg.x, mu.seg.y, r, 0, 7); g.fillStyle = COR_ZONA[tier] ?? "#0a2028"; g.fill();
-          g.strokeStyle = "#1d4a55"; g.lineWidth = 3; g.stroke();
+          g.strokeStyle = tema.borda; g.lineWidth = 3; g.stroke();
         }
-        g.fillStyle = "rgba(120,220,200,.07)";
+        g.fillStyle = tema.part;
         for (const p of PARTICULAS) if (Math.abs(p.x - cx) < 700 && Math.abs(p.y - cy) < 500) { g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }
         g.font = "bold 16px sans-serif"; g.textAlign = "center"; g.fillStyle = "rgba(230,246,243,.28)";
         let interno = mu.seg.r;
-        for (const [r, tier] of mu.zonas) {
+        for (const [r, tier] of zonas) {
           const nomes = Object.values(mu.mons).filter((m) => m.zona === tier && !m.chefe).map((m) => m.nome).join(" · ");
           g.fillText(`Zona ${tier} — ${nomes}`, mu.seg.x, mu.seg.y - interno - 14);
           interno = r;
@@ -273,6 +288,7 @@ export default function Jogo() {
         g.beginPath(); g.arc(mu.seg.x, mu.seg.y, mu.seg.r, 0, 7);
         g.fillStyle = "rgba(52,240,192,.08)"; g.fill(); g.strokeStyle = "#34f0c0"; g.lineWidth = 3; g.setLineDash([10, 10]); g.stroke(); g.setLineDash([]);
         g.fillStyle = "rgba(52,240,192,.5)"; g.fillText("ZONA SEGURA", mu.seg.x, mu.seg.y - mu.seg.r + 26);
+        if (mu.mapas?.[mp]) { g.font = "bold 22px sans-serif"; g.fillStyle = "rgba(230,246,243,.35)"; g.fillText(mu.mapas[mp].nome.toUpperCase(), mu.seg.x, mu.seg.y - mu.seg.r - 50); }
         g.strokeStyle = "#ff4f93"; g.lineWidth = 4; g.strokeRect(0, 0, mu.l, mu.a);
         // NPCs
         for (const n of mu.npcs) desenharNpc(g, n.x, n.y, n.icone, n.nome, t, npcRef.current?.cod === n.cod);
@@ -343,7 +359,7 @@ export default function Jogo() {
         g.setTransform(1, 0, 0, 1, 0, 0);
         g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
         g.save(); g.beginPath(); g.rect(mx, my, mw, mh); g.clip();
-        for (const [r, tier] of [...mu.zonas].reverse()) {
+        for (const [r, tier] of [...zonas].reverse()) {
           g.beginPath(); g.arc(mx + mu.seg.x * me, my + mu.seg.y * me, r * me, 0, 7); g.fillStyle = COR_ZONA[tier]; g.fill();
           g.strokeStyle = "rgba(60,140,150,.6)"; g.lineWidth = 1; g.stroke();
         }
@@ -415,6 +431,9 @@ export default function Jogo() {
         <div className="bg-black/50 rounded-lg px-2.5 py-1.5 mono">{hud.online} online</div>
         <Link to="/conta" className="pointer-events-auto bg-black/50 rounded-lg px-2.5 py-1.5 font-bold">Sair</Link>
       </div>
+      <button className="absolute right-2 top-[150px] z-10 bg-black/60 rounded-lg px-2.5 py-1 text-[11px] font-bold text-[#7fe9ff] whitespace-nowrap" onClick={() => setPainel("mapas")}>
+        🗺️ {mundo.current?.mapas?.[hud.mp]?.nome ?? "Mapas"} ▾
+      </button>
       {hud.evt && <div className="absolute top-14 left-1/2 -translate-x-1/2 pointer-events-none"><div className="bg-[#ffd84a] text-[#3a2a00] font-bold rounded-full px-4 py-1 text-xs shadow-lg animate-pulse">⚡ EVENTO: {hud.evt}</div></div>}
       <div className="absolute top-24 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 pointer-events-none">
         {toasts.map((t) => <div key={t.id} className="bg-black/70 rounded-full px-3 py-1 text-xs font-bold" style={{ color: t.cor }}>{t.txt}</div>)}
@@ -541,7 +560,32 @@ export default function Jogo() {
         <div className="absolute inset-0 z-20 bg-black/50 grid place-items-center p-2" onPointerDown={(e) => e.stopPropagation()}>
           <div className="bg-painel border border-borda rounded-2xl p-3 w-full max-w-3xl max-h-full overflow-auto touch-auto select-text">
             {painel === "bolsa" ? <Bolsa onFechar={() => setPainel(null)} onMostrar={mostrarItem} />
-              : painel === "grupo" ? (
+              : painel === "mapas" ? (
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between"><div className="font-bold text-lg">🗺️ Viajar para outro mapa</div><button className="btn btn-ghost !min-h-0 !py-1.5" onClick={() => setPainel(null)}>Fechar</button></div>
+                  <p className="text-xs text-suave">Cada mapa é uma camada mais difícil, com bichos mais fortes e itens de nível maior. Você chega na zona segura do mapa. Para viajar, fique 5 segundos sem lutar.</p>
+                  <div className="flex flex-col gap-2">
+                    {(mundo.current?.mapas ?? []).map((m) => {
+                      const aberto = hud.r >= m.req, aqui = hud.mp === m.id;
+                      const bichos = Object.values(mundo.current?.mons ?? {}).filter((b) => m.zonas.some(([, z]) => z === b.zona));
+                      const tiers = bichos.map((b) => b.tier ?? b.zona);
+                      return (
+                        <div key={m.id} className={`rounded-xl px-3 py-2.5 flex items-center gap-3 border ${aqui ? "border-teal bg-teal/10" : "border-borda bg-painel2"} ${aberto ? "" : "opacity-60"}`}>
+                          <div className="flex-1 min-w-0">
+                            <div className="font-bold">{aberto ? "" : "🔒 "}{m.nome} {aqui && <span className="text-teal text-xs">· você está aqui</span>}</div>
+                            <div className="text-xs text-suave">{m.descricao}</div>
+                            <div className="text-[11px] mono mt-0.5">{m.req ? `Abre com ${m.req} resets` : "Livre"} · itens nível {Math.min(...tiers)}{Math.max(...tiers) > Math.min(...tiers) ? `–${Math.max(...tiers)}` : ""}</div>
+                          </div>
+                          <button className="btn !min-h-0 !py-2 text-xs whitespace-nowrap" disabled={!aberto || aqui}
+                            onClick={() => { mandar({ t: "mapa", id: m.id }); setPainel(null); }}>
+                            {aqui ? "Aqui" : aberto ? "Viajar" : `Faltam ${m.req - hud.r}`}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : painel === "grupo" ? (
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center justify-between"><div className="font-bold text-lg">👥 Grupo (party)</div><button className="btn btn-ghost !min-h-0 !py-1.5" onClick={() => setPainel(null)}>Fechar</button></div>
                   <p className="text-xs text-suave">Até 5 pessoas. Quando alguém do grupo mata um bicho, todos que estão perto ganham os pontos de abate (+15% por membro). Grupo não se ataca e pode pegar os itens uns dos outros.</p>

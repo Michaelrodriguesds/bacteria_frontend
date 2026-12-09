@@ -80,7 +80,7 @@ export default function Home() {
       <section className="card md:col-span-3">
         <div className="rotulo !text-teal font-bold">Servidor aberto{rk ? ` · ${rk.online} online` : ""}</div>
         <h1 className="mt-2 text-3xl font-bold leading-tight">Evolua sua bactéria. Resete. Domine o ranking.</h1>
-        <p className="mt-3 text-[#b8d6d2]">Um MMORPG de reset no estilo MU Online, com bactérias. 6 classes, itens Mutantes, enzimas para +11, Máquina do Caos, flagelos (asas), chefe mundial e guildas. Feito para jogar no celular — morrer não perde nada.</p>
+        <p className="mt-3 text-[#b8d6d2]">Um MMORPG de reset no estilo MU Online, com bactérias. 6 classes, 4 mapas cada vez mais difíceis, itens Mutantes, Ferreira que melhora até +15, Máquina do Caos, flagelos (asas), chefes mundiais e guildas. Feito para jogar no celular — morrer não perde nada.</p>
         {ativo && <div className="mt-3 inline-block bg-[#ffd84a] text-[#3a2a00] font-bold rounded-full px-3 py-1 text-sm">⚡ Agora: {ativo.nome} (até {ativo.termina})</div>}
         <div className="mt-4 flex gap-2 flex-wrap"><Link to="/guia" className="btn btn-ghost">Guia do jogo</Link><Link to="/ranking" className="btn btn-ghost">Ranking</Link></div>
       </section>
